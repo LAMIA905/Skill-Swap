@@ -54,7 +54,7 @@ const LandingPage = () => {
       name: 'Sarah Johnson',
       role: 'Web Development Instructor',
       avatar: '👩‍💻',
-      text: "Learnoverse transformed my teaching career. I've earned over $100K in my first year and reached students from 50+ countries.",
+      text: "SkillSwap transformed my teaching career. I've earned over $100K in my first year and reached students from 50+ countries.",
     },
     {
       name: 'Michael Chen',
@@ -66,7 +66,7 @@ const LandingPage = () => {
       name: 'Emily Rodriguez',
       role: 'Graphic Design Expert',
       avatar: '🎨',
-      text: 'I sell design templates and courses on Learnoverse. The marketplace feature has opened up entirely new revenue streams for me.',
+      text: 'I sell design templates and courses on SkillSwap. The marketplace feature has opened up entirely new revenue streams for me.',
     },
   ];
 
@@ -299,7 +299,7 @@ const LandingPage = () => {
             Ready to Transform Your Teaching Career?
           </h2>
           <p className="mt-4 text-xl text-orange-100">
-            Join Learnoverse today and start earning from your expertise
+            Join SkillSwap today and start earning from your expertise
           </p>
           <div className="mt-8 flex flex-col justify-center space-y-4 sm:flex-row sm:space-y-0 sm:space-x-4">
             <Link to="/register">

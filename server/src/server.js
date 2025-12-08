@@ -39,7 +39,7 @@ app.use(cookieParser(process.env.JWT_SECRET));
 
 // Test route
 app.get('/', (req, res) => {
-    res.send('<h1>Learnoverse API</h1>');
+    res.send('<h1>SkillSwap API</h1>');
 });
 
 // API Routes (CORRECT ORDER)

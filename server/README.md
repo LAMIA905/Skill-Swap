@@ -1,4 +1,4 @@
-# Learnoverse Authentication System
+# SkillSwap Authentication System
 
 A comprehensive role-based authentication and authorization system built with Node.js, Express, MongoDB, and JWT.
 
@@ -120,22 +120,22 @@ After seeding, use these credentials to test:
 
 ### Admin Account
 
-- **Email**: admin@learnoverse.com
+- **Email**: admin@skillswap.com
 - **Password**: Admin@123456
 
 ### Instructor Account
 
-- **Email**: john.instructor@learnoverse.com
+- **Email**: john.instructor@skillswap.com
 - **Password**: Instructor@123
 
 ### Student Account
 
-- **Email**: alice.student@learnoverse.com
+- **Email**: alice.student@skillswap.com
 - **Password**: Student@123
 
 ### Moderator Account
 
-- **Email**: mike.moderator@learnoverse.com
+- **Email**: mike.moderator@skillswap.com
 - **Password**: Moderator@123
 
 ## 📚 API Documentation
@@ -330,7 +330,7 @@ Example Login Request:
 ```bash
 curl -X POST http://localhost:3000/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin@learnoverse.com","password":"Admin@123456"}'
+  -d '{"email":"admin@skillswap.com","password":"Admin@123456"}'
 ```
 
 ## 🔄 Development Workflow
@@ -393,7 +393,7 @@ This project is licensed under the MIT License.
 
 ## 👨‍💻 Author
 
-Learnoverse Development Team
+SkillSwap Development Team
 
 ## 🙏 Acknowledgments
 

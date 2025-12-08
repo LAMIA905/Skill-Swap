@@ -42,7 +42,7 @@ export const Header = () => {
                 <span className="text-xl font-bold text-white">L</span>
               </div>
               <span className="text-xl font-bold text-[#1A1A1A]">
-                Learnoverse
+                SkillSwap
               </span>
             </Link>
           </div>

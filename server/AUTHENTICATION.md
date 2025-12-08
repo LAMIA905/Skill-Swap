@@ -437,7 +437,7 @@ Required environment variables (see `.env.example`):
 ```env
 NODE_ENV=development
 PORT=5000
-MONGO_URI=mongodb://localhost:27017/learnoverse
+MONGO_URI=mongodb://localhost:27017/skillswap
 
 JWT_SECRET=your_jwt_secret_key_min_32_characters_long_here
 JWT_ACCESS_LIFETIME=15m

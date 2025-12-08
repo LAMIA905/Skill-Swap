@@ -1,6 +1,6 @@
 # Landing Page Components
 
-This folder contains the modern landing page and associated components for the Learnoverse edtech platform.
+This folder contains the modern landing page and associated components for the SkillSwap edtech platform.
 
 ## Components Created
 

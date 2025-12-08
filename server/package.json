@@ -28,12 +28,12 @@
     },
     "repository": {
         "type": "git",
-        "url": "https://github.com/AnkitaD76/learnoverse"
+        "url": "https://github.com/AnkitaD76/skillswap"
     },
     "bugs": {
-        "url": "https://github.com/AnkitaD76/learnoverse/issues"
+        "url": "https://github.com/AnkitaD76/skillswap/issues"
     },
-    "homepage": "https://github.com/AnkitaD76/learnoverse#readme",
+    "homepage": "https://github.com/AnkitaD76/skillswap#readme",
     "devDependencies": {
         "@eslint/js": "^9.37.0",
         "cross-env": "^10.1.0",

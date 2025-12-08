@@ -143,7 +143,7 @@ export const uploadAvatar = async (req, res) => {
     return new Promise((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream(
             {
-                folder: 'learnoverse/avatars',
+                folder: 'skillswap/avatars',
                 public_id: `${req.user.userId}-${Date.now()}`,
                 resource_type: 'auto',
                 quality: 'auto',

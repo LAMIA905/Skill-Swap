@@ -75,7 +75,7 @@ const roles = [
 const users = [
     {
         name: 'Admin User',
-        email: 'admin@learnoverse.com',
+        email: 'admin@skillswap.com',
         password: 'Admin@123456',
         role: 'admin',
         isVerified: true,
@@ -86,13 +86,13 @@ const users = [
         gender: 'prefer-not-to-say',
         bio: 'System administrator with full access to all features.',
         educationLevel: 'graduate',
-        institution: 'Learnoverse University',
+        institution: 'SkillSwap University',
         fieldOfStudy: 'Computer Science',
         interests: ['Technology', 'Education', 'Management'],
     },
     {
         name: 'John Instructor',
-        email: 'john.instructor@learnoverse.com',
+        email: 'john.instructor@skillswap.com',
         password: 'Instructor@123',
         role: 'instructor',
         isVerified: true,
@@ -116,7 +116,7 @@ const users = [
     },
     {
         name: 'Sarah Instructor',
-        email: 'sarah.instructor@learnoverse.com',
+        email: 'sarah.instructor@skillswap.com',
         password: 'Instructor@123',
         role: 'instructor',
         isVerified: true,
@@ -140,7 +140,7 @@ const users = [
     },
     {
         name: 'Alice Student',
-        email: 'alice.student@learnoverse.com',
+        email: 'alice.student@skillswap.com',
         password: 'Student@123',
         role: 'student',
         isVerified: true,
@@ -158,7 +158,7 @@ const users = [
     },
     {
         name: 'Bob Student',
-        email: 'bob.student@learnoverse.com',
+        email: 'bob.student@skillswap.com',
         password: 'Student@123',
         role: 'student',
         isVerified: true,
@@ -176,7 +176,7 @@ const users = [
     },
     {
         name: 'Emma Student',
-        email: 'emma.student@learnoverse.com',
+        email: 'emma.student@skillswap.com',
         password: 'Student@123',
         role: 'student',
         isVerified: false,
@@ -194,7 +194,7 @@ const users = [
     },
     {
         name: 'Mike Moderator',
-        email: 'mike.moderator@learnoverse.com',
+        email: 'mike.moderator@skillswap.com',
         password: 'Moderator@123',
         role: 'moderator',
         isVerified: true,
@@ -264,13 +264,13 @@ ${'-'.repeat(80)}`);
 
         console.log('\n🎉 Database seeding completed successfully!');
         console.log('\n💡 You can now use these credentials to login:');
-        console.log('   Admin: admin@learnoverse.com / Admin@123456');
+        console.log('   Admin: admin@skillswap.com / Admin@123456');
         console.log(
-            '   Instructor: john.instructor@learnoverse.com / Instructor@123'
+            '   Instructor: john.instructor@skillswap.com / Instructor@123'
         );
-        console.log('   Student: alice.student@learnoverse.com / Student@123');
+        console.log('   Student: alice.student@skillswap.com / Student@123');
         console.log(
-            '   Moderator: mike.moderator@learnoverse.com / Moderator@123'
+            '   Moderator: mike.moderator@skillswap.com / Moderator@123'
         );
 
         process.exit(0);
