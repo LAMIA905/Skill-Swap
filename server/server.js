@@ -3,22 +3,71 @@ require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-
+const router = express.Router();
 const User = require('./models/user');
 const Course = require('./models/course');
 const Enrollment = require('./models/enrollment');
 const fileRoutes = require('./routes/fileRoutes');
+const upload = require('./middleware/upload'); // Assuming this path is correct
+const File = require('./models/File');
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
 app.use('/api/files', fileRoutes);
+// POST /api/files/upload route
+router.post('/upload', upload.single('file'), async (req, res) => {
+    try {
+        // 1. Multer/Cloudinary has finished uploading the file
+        // The result is in req.file. 
+        // req.file.path holds the secure Cloudinary URL.
+        
+        const { originalname, size } = req.file; 
+        const { path: cloudinaryUrl } = req.file;
+
+        // 2. Generate a unique sharing token (You'll need a utility function for this)
+        const sharingToken = generateRandomToken(); 
+
+        // 3. Save file metadata to the database
+        const newFile = new File({
+            name: originalname,
+            size: size, // size in bytes
+            url: cloudinaryUrl,
+            sharingToken: sharingToken,
+            // ... any other fields like user, mimetype
+        });
+
+        await newFile.save();
+
+        // 4. Send success response back to the client
+        res.status(201).json({ 
+            message: 'File uploaded successfully!', 
+            file: newFile,
+            sharingLink: `${req.headers.origin}/share/${sharingToken}`
+        });
+
+    } catch (error) {
+        // If an error happens here (e.g., database failure), the server crashes or sends a 500 error.
+        console.error('Upload route error:', error);
+        res.status(500).json({ message: 'Server error during upload.' });
+    }
+});
 // Root route
 app.get('/', (req, res) => {
   res.send('Skill Swap API is running...');
 });
-
+router.get('/', async (req, res) => {
+    try {
+        // Assume 'File' is your Mongoose model
+        const files = await File.find({}); 
+        res.status(200).json(files);
+    } catch (error) {
+        console.error('Error fetching files:', error);
+        // This is the error that the client's FileView.js catches
+        res.status(500).json({ message: 'Error fetching files from database.' }); 
+    }
+});
 // ======== REMOVE TEST ROUTES LATER ========
 
 // Test route: create fake user
