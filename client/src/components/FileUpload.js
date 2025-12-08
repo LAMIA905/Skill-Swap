@@ -58,10 +58,8 @@ const FileUpload = () => {
         style={styles.fileInput}
       />
       
-      {/* Show the selected file name */}
       {selectedFile && <p>Selected File: <b>{selectedFile.name}</b></p>}
 
-      {/* Upload Button */}
       <button 
         onClick={handleUpload} 
         disabled={!selectedFile || uploadProgress > 0 && uploadProgress < 100}
@@ -70,14 +68,12 @@ const FileUpload = () => {
         {uploadProgress > 0 && uploadProgress < 100 ? `Uploading (${uploadProgress}%)` : 'Upload to Cloud'}
       </button>
 
-      {/* Progress Bar (Optional) */}
       {uploadProgress > 0 && (
         <div style={styles.progressBarContainer}>
           <div style={{ ...styles.progressBar, width: `${uploadProgress}%` }}></div>
         </div>
       )}
 
-      {/* Message Display */}
       {message && <p style={styles.message}>{message}</p>}
     </div>
   );

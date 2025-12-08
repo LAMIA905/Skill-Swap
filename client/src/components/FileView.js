@@ -63,14 +63,12 @@ const FileView = () => {
               <td style={styles.td}>{file.name}</td>
               <td style={styles.td}>{(file.size / 1024).toFixed(2)}</td>
               <td style={styles.tdLink}>
-                {/* The sharing link is constructed using the sharingToken */}
                 <a 
                   href={`${BASE_URL}/share/${file.sharingToken}`} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   style={styles.link}
                 >
-                  {/* Display only the token or a short preview */}
                   .../{file.sharingToken.substring(0, 10)}
                 </a>
               </td>

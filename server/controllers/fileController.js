@@ -1,6 +1,4 @@
 const File = require('../models/File');
-
-// 1. Missing Function: Handles saving file metadata after successful upload
 exports.uploadFile = async (req, res) => {
     if (!req.file) {
         return res.status(400).json({ message: 'File upload failed or no file selected.' });
@@ -9,12 +7,11 @@ exports.uploadFile = async (req, res) => {
     const { originalname, size, mimetype, path } = req.file;
 
     try {
-        // NOTE: Replace TEMP_USER_ID with a real user ID from your auth system
         const TEMP_USER_ID = '60c72b229f1b2c3d4e5f6a7b'; 
 
         const newFile = new File({
             name: originalname,
-            externalUrl: path, // The Cloudinary URL
+            externalUrl: path, 
             size: size,
             mimeType: mimetype,
             owner: TEMP_USER_ID, 
@@ -34,10 +31,8 @@ exports.uploadFile = async (req, res) => {
     }
 };
 
-// 2. Existing Function: Fetches file metadata for the FileView component
 exports.getFiles = async (req, res) => {
   try {
-    // Find all files in the database
     const files = await File.find({}); 
     res.json(files);
   } catch (err) {
@@ -45,7 +40,6 @@ exports.getFiles = async (req, res) => {
   }
 };
 
-// 3. Missing Function: Handles the public sharing link
 exports.getFileByToken = async (req, res) => {
     const { token } = req.params;
 
@@ -56,7 +50,6 @@ exports.getFileByToken = async (req, res) => {
             return res.status(404).json({ message: 'File not found or link expired.' });
         }
 
-        // Redirects the user directly to the external file URL
         res.redirect(file.externalUrl);
 
     } catch (error) {
