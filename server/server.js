@@ -7,13 +7,13 @@ const cors = require('cors');
 const User = require('./models/user');
 const Course = require('./models/course');
 const Enrollment = require('./models/enrollment');
-
+const fileRoutes = require('./routes/fileRoutes');
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
-
+app.use('/api/files', fileRoutes);
 // Root route
 app.get('/', (req, res) => {
   res.send('Skill Swap API is running...');
