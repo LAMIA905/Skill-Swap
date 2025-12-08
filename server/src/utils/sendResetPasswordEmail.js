@@ -120,7 +120,7 @@ const sendResetPasswordEmail = async ({ name, email, token, origin }) => {
         <div class="container">
             <div class="header">
                 <h1>🔐 Password Reset Request</h1>
-                <div class="brand">LEARNOVERSE - Your EduTech Partner</div>
+                <div class="brand">SkillSwap - Learn, Share & Grow </div>
             </div>
             <div class="content">
                 <div class="greeting">Hello, ${name}!</div>
