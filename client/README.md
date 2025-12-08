@@ -1,4 +1,4 @@
-# Learnoverse Frontend
+# SkillSwap Frontend
 
 A modern, secure authentication frontend built with React, Vite, and Tailwind CSS.
 
@@ -336,7 +336,7 @@ VITE_API_BASE_URL=https://your-api-domain.com/api/v1
 
 ## 📝 License
 
-This project is part of the Learnoverse learning platform.
+This project is part of the SkillSwap learning platform.
 
 ---
 

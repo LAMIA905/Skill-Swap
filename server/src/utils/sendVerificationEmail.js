@@ -14,7 +14,7 @@ const sendVerificationEmail = async ({
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Verify Your Learnoverse Account</title>
+        <title>Verify Your SkillSwap Account</title>
         <style>
             body { 
                 font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
@@ -144,14 +144,14 @@ const sendVerificationEmail = async ({
     <body>
         <div class="container">
             <div class="header">
-                <h1>✨ Welcome to Learnoverse!</h1>
+                <h1>✨ Welcome to SkillSwap!</h1>
                 <div class="brand">Your EduTech Learning Journey Begins Here</div>
             </div>
             <div class="content">
                 <div class="greeting">Hello, ${name}!</div>
                 
                 <div class="message">
-                    <p>Thank you for joining Learnoverse! We're excited to have you as part of our learning community. To complete your registration and unlock all features, please verify your email address.</p>
+                    <p>Thank you for joining SkillSwap! We're excited to have you as part of our learning community. To complete your registration and unlock all features, please verify your email address.</p>
                 </div>
                 
                 <div class="button-container">
@@ -176,13 +176,13 @@ const sendVerificationEmail = async ({
                 </div>
                 
                 <div class="info-box">
-                    ⏰ <strong>Important:</strong> This verification link will expire in 24 hours for security reasons. If you didn't create a Learnoverse account, please ignore this email.
+                    ⏰ <strong>Important:</strong> This verification link will expire in 24 hours for security reasons. If you didn't create a SkillSwap account, please ignore this email.
                 </div>
             </div>
             <div class="footer">
-                <p class="footer-brand">Learnoverse</p>
+                <p class="footer-brand">SkillSwap</p>
                 <p>Empowering Education Through Technology</p>
-                <p style="margin-top: 15px;">© ${new Date().getFullYear()} Learnoverse. All rights reserved.</p>
+                <p style="margin-top: 15px;">© ${new Date().getFullYear()} SkillSwap. All rights reserved.</p>
                 <p>This is an automated email, please do not reply directly to this message.</p>
             </div>
         </div>
@@ -192,7 +192,7 @@ const sendVerificationEmail = async ({
 
     return sendEmail({
         to: email,
-        subject: '✨ Welcome to Learnoverse - Verify Your Email',
+        subject: '✨ Welcome to SkillSwap - Verify Your Email',
         html: htmlTemplate,
     });
 };

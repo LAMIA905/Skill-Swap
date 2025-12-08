@@ -13,7 +13,7 @@ export const Footer = () => {
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#FF6A00]">
                 <span className="text-xl font-bold text-white">L</span>
               </div>
-              <span className="text-xl font-bold text-white">Learnoverse</span>
+              <span className="text-xl font-bold text-white">SkillSwap</span>
             </div>
             <p className="text-sm text-gray-400">
               Empowering learners and educators worldwide. Create, sell, and
@@ -243,7 +243,7 @@ export const Footer = () => {
         <div className="mt-8 border-t border-gray-800 pt-8">
           <div className="flex flex-col items-center justify-between space-y-4 md:flex-row md:space-y-0">
             <p className="text-sm text-gray-400">
-              © {currentYear} Learnoverse. All rights reserved.
+              © {currentYear} SkillSwap. All rights reserved.
             </p>
             <div className="flex space-x-6 text-sm text-gray-400">
               <span>🌍 English</span>

@@ -10,7 +10,7 @@ const sendResetPasswordEmail = async ({ name, email, token, origin }) => {
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Reset Your Learnoverse Password</title>
+        <title>Reset Your SkillSwap Password</title>
         <style>
             body { 
                 font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
@@ -120,13 +120,13 @@ const sendResetPasswordEmail = async ({ name, email, token, origin }) => {
         <div class="container">
             <div class="header">
                 <h1>🔐 Password Reset Request</h1>
-                <div class="brand">LEARNOVERSE - Your EduTech Partner</div>
+                <div class="brand">SkillSwap - Learn, Share & Grow </div>
             </div>
             <div class="content">
                 <div class="greeting">Hello, ${name}!</div>
                 
                 <div class="message">
-                    <p>We received a request to reset the password for your Learnoverse account. To continue your learning journey securely, please click the button below to create a new password.</p>
+                    <p>We received a request to reset the password for your SkillSwap account. To continue your learning journey securely, please click the button below to create a new password.</p>
                 </div>
                 
                 <div class="button-container">
@@ -147,9 +147,9 @@ const sendResetPasswordEmail = async ({ name, email, token, origin }) => {
                 </div>
             </div>
             <div class="footer">
-                <p class="footer-brand">Learnoverse</p>
+                <p class="footer-brand">SkillSwap</p>
                 <p>Empowering Education Through Technology</p>
-                <p style="margin-top: 15px;">© ${new Date().getFullYear()} Learnoverse. All rights reserved.</p>
+                <p style="margin-top: 15px;">© ${new Date().getFullYear()} SkillSwap. All rights reserved.</p>
                 <p>This is an automated email, please do not reply directly to this message.</p>
             </div>
         </div>
