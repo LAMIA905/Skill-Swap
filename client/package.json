@@ -18,7 +18,7 @@
   "type": "module",
 >>>>>>> 24be8fd853661556573cfa6571d039963ec95243
   "scripts": {
-    "dev": "vite",
+    "skillswap": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
