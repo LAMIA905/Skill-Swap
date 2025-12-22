@@ -1,8 +1,3 @@
-import CoursesPage from '../pages/courses/page';
-import CourseDetailPage from '../pages/coursedetails/page';
-import CreateCoursePage from '../pages/CreateCourse/page';
-
-
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from './ProtectedRoute';
 
@@ -17,6 +12,31 @@ import DashboardPage from '../pages/Dashboard/page';
 import ProfilePage from '../pages/Profile/page';
 import SettingsPage from '../pages/Settings/page';
 import PostsPage from '../pages/Posts/page';
+
+// Courses
+import CoursesPage from '../pages/courses/page';
+import CourseDetailPage from '../pages/CourseDetails/page';
+import CourseContentPage from '../pages/CourseContent/page';
+import CreateCoursePage from '../pages/CreateCourse/page';
+import ManageLessonsPage from '../pages/ManageLessons/page';
+import LiveSessionPage from '../pages/LiveSession/page';
+
+// ✅ NEW: My Courses
+import MyCoursesPage from '../pages/MyCourses/page';
+
+// ✅ NEW: Student Enrolled
+import StudentEnrolledPage from '../pages/StudentEnrolled/page';
+
+// Wallet
+import WalletDashboard from '../pages/Wallet/page';
+import BuyPoints from '../pages/BuyPoints/page';
+import SellPoints from '../pages/SellPoints/page';
+import TransactionHistory from '../pages/TransactionHistory/page';
+
+// Q&A
+import QuestionsListPage from '../pages/QA/QuestionsListPage';
+import AskQuestionPage from '../pages/QA/AskQuestionPage';
+import QuestionDetailPage from '../pages/QA/QuestionDetailPage';
 
 export const AppRouter = () => {
   return (
@@ -55,7 +75,17 @@ export const AppRouter = () => {
         }
       />
 
-      {/* 🔸 Course Routes (protected) */}
+      {/* ✅ My Courses */}
+      <Route
+        path="/my-courses"
+        element={
+          <ProtectedRoute>
+            <MyCoursesPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Course Routes */}
       <Route
         path="/courses"
         element={
@@ -80,11 +110,89 @@ export const AppRouter = () => {
           </ProtectedRoute>
         }
       />
+      <Route
+        path="/courses/:courseId/content"
+        element={
+          <ProtectedRoute>
+            <CourseContentPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/courses/:courseId/manage-lessons"
+        element={
+          <ProtectedRoute>
+            <ManageLessonsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/courses/:courseId/lessons/:lessonId/live"
+        element={
+          <ProtectedRoute>
+            <LiveSessionPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/courses/:courseId/enrolled-students"
+        element={
+          <ProtectedRoute>
+            <StudentEnrolledPage />
+          </ProtectedRoute>
+        }
+      />
 
-      {/* Posts (public or protect if you want) */}
+      {/* Posts */}
       <Route path="/posts" element={<PostsPage />} />
 
-      {/* Redirect unknown routes to landing */}
+      {/* Q&A Routes */}
+      <Route path="/qa" element={<QuestionsListPage />} />
+      <Route
+        path="/qa/ask"
+        element={
+          <ProtectedRoute>
+            <AskQuestionPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/qa/:id" element={<QuestionDetailPage />} />
+
+      {/* Wallet Routes */}
+      <Route
+        path="/wallet"
+        element={
+          <ProtectedRoute>
+            <WalletDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/wallet/buy"
+        element={
+          <ProtectedRoute>
+            <BuyPoints />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/wallet/sell"
+        element={
+          <ProtectedRoute>
+            <SellPoints />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/wallet/transactions"
+        element={
+          <ProtectedRoute>
+            <TransactionHistory />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Redirect unknown routes */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
