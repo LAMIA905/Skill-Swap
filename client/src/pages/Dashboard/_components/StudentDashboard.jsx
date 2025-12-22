@@ -32,7 +32,6 @@ export const StudentDashboard = () => {
     load();
   }, []);
 
-  const enrolledCourses = data?.enrolledCourses || [];
   const recommendations = data?.recommendedCourses || [];
   const skillSwapMatches = data?.skillSwapMatches || [];
   const stats = data?.stats || {};
@@ -92,58 +91,7 @@ export const StudentDashboard = () => {
       {isLoading && (
         <p className="text-sm text-[#4A4A4A]">Loading dashboard...</p>
       )}
-      {error && (
-        <p className="text-sm text-red-600">
-          {error}
-        </p>
-      )}
-
-      {/* Enrolled Courses */}
-      <Card>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-[#1A1A1A]">
-            Your Courses
-          </h2>
-          <Link
-            to="/courses"
-            className="text-sm font-medium text-[#FF6A00] hover:underline"
-          >
-            View all
-          </Link>
-        </div>
-        {enrolledCourses.length === 0 ? (
-          <p className="text-sm text-[#4A4A4A]">
-            You’re not enrolled in any courses yet. Start by exploring the
-            catalog!
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {enrolledCourses.map(({ course, _id }) => (
-              <div
-                key={_id}
-                className="flex items-center justify-between rounded-lg border border-[#E5E5E5] p-3"
-              >
-                <div>
-                  <p className="text-sm font-medium text-[#1A1A1A]">
-                    {course?.title}
-                  </p>
-                  <p className="text-xs text-[#4A4A4A]">
-                    {course?.category} · {course?.level}
-                  </p>
-                </div>
-                <Link to={`/courses/${course?._id}`}>
-                  <Button
-                    size="sm"
-                    className="bg-[#FF6A00] text-white hover:bg-[#e85f00]"
-                  >
-                    Continue
-                  </Button>
-                </Link>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
+      {error && <p className="text-sm text-red-600">{error}</p>}
 
       {/* Recommendations */}
       <Card>
