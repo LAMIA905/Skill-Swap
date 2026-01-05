@@ -95,7 +95,7 @@ skillswap/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/LAMIA905/Skill-Swap.git
+git clone https://github.com/LAMIA905/skillswap.git
 cd skillswap
 ```
 
@@ -499,5 +499,5 @@ Contributions are welcome! Please follow these steps:
 
 ## 👨‍💻 Author
 
-**AnkitaD76**
-- GitHub: [@AnkitaD76](https://github.com/AnkitaD76)
+**LAMIA905**
+- GitHub: [@LAMIA905](https://github.com/LAMIA905)

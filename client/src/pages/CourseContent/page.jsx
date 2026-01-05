@@ -10,6 +10,8 @@ import {
   addCourseLesson,
   createLessonLiveSession,
   stopLessonKeepalive,
+  fetchMyEnrollment,
+  markLessonComplete,
 } from '../../api/courses';
 import { useSession } from '../../contexts/SessionContext';
 
@@ -18,6 +20,8 @@ const CourseContentPage = () => {
   const navigate = useNavigate();
   const [course, setCourse] = useState(null);
   const [enrolledUsers, setEnrolledUsers] = useState([]);
+  const [enrollment, setEnrollment] = useState(null);
+  const [certificate, setCertificate] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [enrollmentsLoading, setEnrollmentsLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
@@ -43,14 +47,33 @@ const CourseContentPage = () => {
         console.log('📚 Course loaded:', res.course);
         setCourse(res.course);
 
-        // Fetch enrolled students
-        try {
-          const enrollmentsRes = await fetchCourseEnrollments(courseId);
-          console.log('👥 Enrollments loaded:', enrollmentsRes);
-          setEnrolledUsers(enrollmentsRes.enrollments || []);
-        } catch (enrollErr) {
-          console.error('❌ Failed to load enrollments:', enrollErr);
-          setEnrolledUsers([]);
+        // Check if user is enrolled (student) or owner
+        const isOwner =
+          user &&
+          (user.role === 'admin' ||
+            String(user._id) === String(res.course.instructor?._id));
+
+        if (!isOwner) {
+          // Fetch student's enrollment data
+          try {
+            const enrollRes = await fetchMyEnrollment(courseId);
+            if (enrollRes.enrollment) {
+              setEnrollment(enrollRes.enrollment);
+              console.log('📊 Enrollment data:', enrollRes.enrollment);
+            }
+          } catch (enrollErr) {
+            console.error('❌ Failed to load enrollment:', enrollErr);
+          }
+        } else {
+          // Fetch enrolled students for instructor
+          try {
+            const enrollmentsRes = await fetchCourseEnrollments(courseId);
+            console.log('👥 Enrollments loaded:', enrollmentsRes);
+            setEnrolledUsers(enrollmentsRes.enrollments || []);
+          } catch (enrollErr) {
+            console.error('❌ Failed to load enrollments:', enrollErr);
+            setEnrolledUsers([]);
+          }
         }
       } catch (err) {
         console.error('❌ Error:', err);
@@ -65,18 +88,24 @@ const CourseContentPage = () => {
       }
     };
 
-    load();
-  }, [courseId]);
+    if (user) {
+      load();
+    }
+  }, [courseId, user]);
 
   // Poll course data so students see live session link without manual refresh
   useEffect(() => {
-    // only poll for non-owners when any live lesson exists without a room
     const shouldPoll = () => {
       if (!course) return false;
       if (!user) return false;
-      const isOwner = user && (user.role === 'admin' || String(user._id) === String(course.instructor?._id));
+      const isOwner =
+        user &&
+        (user.role === 'admin' ||
+          String(user._id) === String(course.instructor?._id));
       if (isOwner) return false;
-      return (course.lessons || []).some(l => l.type === 'live' && !l.live?.roomName);
+      return (course.lessons || []).some(
+        l => l.type === 'live' && !l.live?.roomName
+      );
     };
 
     if (!shouldPoll()) return;
@@ -105,7 +134,6 @@ const CourseContentPage = () => {
       const res = await withdrawFromCourse(courseId);
       setInfo(res.message || 'Withdrawn successfully');
       setShowConfirm(false);
-      // Navigate to courses page after 1 second
       setTimeout(() => {
         navigate('/courses');
       }, 1000);
@@ -121,6 +149,41 @@ const CourseContentPage = () => {
     }
   };
 
+  const handleMarkLessonComplete = async lessonId => {
+    try {
+      const res = await markLessonComplete(courseId, lessonId);
+      setInfo(res.message || 'Lesson marked as complete!');
+
+      // Update enrollment data
+      const enrollRes = await fetchMyEnrollment(courseId);
+      if (enrollRes.enrollment) {
+        setEnrollment(enrollRes.enrollment);
+      }
+
+      // Check if certificate was issued
+      if (res.certificate) {
+        setCertificate(res.certificate);
+        setInfo(
+          `🎉 Congratulations! You've completed the course and earned a certificate!`
+        );
+      }
+    } catch (err) {
+      console.error(err);
+      setError(
+        err.response?.data?.message ||
+          err.response?.data?.msg ||
+          'Failed to mark lesson complete'
+      );
+    }
+  };
+
+  const isLessonCompleted = lessonId => {
+    if (!enrollment || !enrollment.completedLessonIds) return false;
+    return enrollment.completedLessonIds.some(
+      id => String(id) === String(lessonId)
+    );
+  };
+
   if (isLoading) {
     return <p className="text-sm text-[#4A4A4A]">Loading course...</p>;
   }
@@ -129,15 +192,15 @@ const CourseContentPage = () => {
     return <p className="text-sm text-red-600">Course not found.</p>;
   }
 
-  const handleCreateLive = async (lesson) => {
+  const handleCreateLive = async lesson => {
     try {
       const res = await createLessonLiveSession(courseId, lesson._id);
-      // refresh
       const updated = await fetchCourseById(courseId);
       setCourse(updated.course);
-      setViewingLesson(updated.course.lessons.find(l => String(l._id) === String(lesson._id)));
+      setViewingLesson(
+        updated.course.lessons.find(l => String(l._id) === String(lesson._id))
+      );
       setInfo('Live session created');
-      // navigate into in-app live session page (embedded Jitsi)
       if (res.roomName) {
         navigate(`/courses/${courseId}/lessons/${lesson._id}/live`);
       }
@@ -150,6 +213,111 @@ const CourseContentPage = () => {
   return (
     <div className="min-h-screen bg-gray-50 p-4">
       <div className="mx-auto max-w-4xl space-y-6">
+        {/* Certificate Notification */}
+        {certificate && (
+          <Card className="border-l-4 border-l-green-500 bg-green-50 p-4">
+            <div className="flex items-start justify-between">
+              <div className="flex items-start gap-3">
+                <div className="text-3xl">🎉</div>
+                <div>
+                  <h3 className="font-semibold text-green-900">
+                    Congratulations!
+                  </h3>
+                  <p className="mt-1 text-sm text-green-800">
+                    You've completed this course and earned a certificate!
+                  </p>
+                  <p className="mt-1 text-xs text-green-700">
+                    Certificate #{certificate.certificateNumber}
+                  </p>
+                </div>
+              </div>
+              <Button
+                onClick={() => navigate(`/certificates/${certificate.id}`)}
+                className="bg-green-600 text-white hover:bg-green-700"
+              >
+                View Certificate
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        {/* Progress Card for Students */}
+        {enrollment && (
+          <Card className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-semibold text-[#1A1A1A]">
+                  Course Progress
+                </h3>
+                <p className="mt-1 text-sm text-[#4A4A4A]">
+                  {enrollment.progress?.completedLessons || 0} of{' '}
+                  {enrollment.progress?.totalLessons || 0} lessons completed
+                </p>
+                {(enrollment.progress?.totalEvaluations || 0) > 0 && (
+                  <p className="text-sm text-[#4A4A4A]">
+                    {enrollment.progress?.passedEvaluations || 0} of{' '}
+                    {enrollment.progress?.totalEvaluations || 0} evaluations
+                    passed
+                  </p>
+                )}
+              </div>
+              <div className="text-right">
+                <div className="text-2xl font-bold text-[#FF6A00]">
+                  {enrollment.progress?.overall || 0}%
+                </div>
+                <p className="text-xs text-[#4A4A4A]">Overall Progress</p>
+              </div>
+            </div>
+
+            {/* Lessons Progress Bar */}
+            <div className="mt-3">
+              <div className="mb-1 flex justify-between text-xs text-[#4A4A4A]">
+                <span>📚 Lessons</span>
+                <span>{enrollment.progress?.lessons || 0}%</span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-gray-200">
+                <div
+                  className="h-2 rounded-full bg-blue-500"
+                  style={{ width: `${enrollment.progress?.lessons || 0}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Evaluations Progress Bar */}
+            {(enrollment.progress?.totalEvaluations || 0) > 0 && (
+              <div className="mt-2">
+                <div className="mb-1 flex justify-between text-xs text-[#4A4A4A]">
+                  <span>📝 Evaluations</span>
+                  <span>{enrollment.progress?.evaluations || 0}%</span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-gray-200">
+                  <div
+                    className="h-2 rounded-full bg-green-500"
+                    style={{
+                      width: `${enrollment.progress?.evaluations || 0}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Failed evaluations warning */}
+            {(enrollment.progress?.failedEvaluations || 0) > 0 && (
+              <p className="mt-2 text-xs text-red-600">
+                ⚠️ {enrollment.progress.failedEvaluations} evaluation(s) failed
+                - retake required
+              </p>
+            )}
+
+            {/* Course Complete Message */}
+            {enrollment.isComplete && (
+              <p className="mt-2 text-sm font-medium text-green-600">
+                ✅ All requirements completed! Certificate available.
+              </p>
+            )}
+          </Card>
+        )}
+
         {/* Course Header */}
         <Card className="border-l-4 border-l-[#FF6A00]">
           <div className="flex items-start justify-between gap-4">
@@ -177,7 +345,6 @@ const CourseContentPage = () => {
                     {course.pricePoints}
                   </p>
                 </div>
-                {/* Owner actions: add lesson/live */}
                 {user &&
                   (user.role === 'admin' ||
                     String(user._id) === String(course.instructor?._id)) && (
@@ -212,93 +379,192 @@ const CourseContentPage = () => {
 
         {/* Course Content */}
         <Card>
-          <h2 className="text-lg font-semibold text-[#1A1A1A]">
-            Course Content
-          </h2>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-[#1A1A1A]">
+              Course Content
+            </h2>
+            <Button
+              onClick={() => {
+                const isInstructor =
+                  user &&
+                  (user.role === 'admin' ||
+                    String(user._id) === String(course.instructor?._id));
+                const path = isInstructor
+                  ? `/courses/${courseId}/evaluations`
+                  : `/courses/${courseId}/student/evaluations`;
+                navigate(path);
+              }}
+              variant="secondary"
+              className="border border-[#FF6A00] text-[#FF6A00] hover:bg-[#FFF2E8]"
+            >
+              📝 Quizzes & Assignments
+            </Button>
+          </div>
+
           {!course.lessons || course.lessons.length === 0 ? (
             <p className="mt-4 text-sm text-[#4A4A4A]">No lessons added yet.</p>
           ) : (
             <div className="mt-6 space-y-3">
-              {course.lessons.map((lesson, index) => (
-                <div
-                  key={lesson._id || index}
-                  className="rounded-lg border border-[#E5E5E5] bg-[#F9F9F9] p-4 transition hover:bg-white"
-                >
-                    <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1">
-                      <p className="font-medium text-[#1A1A1A]">
-                        {lesson.order + 1}. {lesson.title}
-                      </p>
-                      <p className="mt-1 text-xs text-[#4A4A4A] capitalize">
-                        {lesson.type === 'video' && '▶ Video Lesson'}
-                        {lesson.type === 'text' && '📄 Text Lesson'}
-                        {lesson.type === 'live' && '🔴 Live Session'}
-                        {lesson.type === 'quiz' && '❓ Quiz'}
-                      </p>
-                      {lesson.type === 'video' && lesson.contentUrl && (
-                        <p className="mt-2 truncate text-xs text-[#FF6A00]">
-                          {lesson.contentUrl}
-                        </p>
-                      )}
-                      {lesson.type === 'live' && (
-                        <p className="mt-2 text-xs text-[#4A4A4A]">
-                          {lesson.live?.roomName ? `Room: ${lesson.live.roomName}` : 'Live session not created yet'}
-                        </p>
-                      )}
-                    </div>
-                    {lesson.type === 'live' ? (
-                      lesson.live?.roomName ? (
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => navigate(`/courses/${courseId}/lessons/${lesson._id}/live`)}
-                            className="rounded bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700 flex-shrink-0"
-                          >
-                            Join Live
-                          </button>
+              {course.lessons.map((lesson, index) => {
+                const isCompleted = isLessonCompleted(lesson._id);
+                const isStudent = enrollment !== null;
+                const isInstructor =
+                  user &&
+                  (user.role === 'admin' ||
+                    String(user._id) === String(course.instructor?._id));
 
-                          {(user && (user.role === 'admin' || String(user._id) === String(course.instructor?._id))) && lesson.live?.keepalivePid && (
-                            <button
-                              onClick={async () => {
-                                if (!confirm('Stop the keepalive process for this lesson?')) return;
-                                try {
-                                  await stopLessonKeepalive(courseId, lesson._id);
-                                  setInfo('Keepalive stopped');
-                                  const updated = await fetchCourseById(courseId);
-                                  setCourse(updated.course);
-                                } catch (err) {
-                                  console.error(err);
-                                  setError(err.response?.data?.message || 'Failed to stop keepalive');
-                                }
-                              }}
-                              className="rounded bg-gray-200 px-3 py-1 text-sm font-medium text-gray-700 flex-shrink-0"
-                            >
-                              Stop Keepalive
-                            </button>
+                return (
+                  <div
+                    key={lesson._id || index}
+                    className={`rounded-lg border p-4 transition ${
+                      isCompleted
+                        ? 'border-green-300 bg-green-50'
+                        : 'border-[#E5E5E5] bg-[#F9F9F9] hover:bg-white'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-1 items-start gap-3">
+                        {isStudent && (
+                          <div className="mt-1">
+                            {isCompleted ? (
+                              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-500 text-white">
+                                ✓
+                              </div>
+                            ) : (
+                              <div className="h-6 w-6 rounded-full border-2 border-gray-300" />
+                            )}
+                          </div>
+                        )}
+
+                        <div className="flex-1">
+                          <p className="font-medium text-[#1A1A1A]">
+                            {lesson.order + 1}. {lesson.title}
+                          </p>
+                          <p className="mt-1 text-xs text-[#4A4A4A] capitalize">
+                            {lesson.type === 'video' && '▶ Video Lesson'}
+                            {lesson.type === 'text' && '📄 Text Lesson'}
+                            {lesson.type === 'live' && '🔴 Live Session'}
+                            {lesson.type === 'quiz' && '❓ Quiz'}
+                          </p>
+                          {lesson.type === 'video' && lesson.contentUrl && (
+                            <p className="mt-2 truncate text-xs text-[#FF6A00]">
+                              {lesson.contentUrl}
+                            </p>
+                          )}
+                          {lesson.type === 'live' && (
+                            <p className="mt-2 text-xs text-[#4A4A4A]">
+                              {lesson.live?.roomName
+                                ? `Room: ${lesson.live.roomName}`
+                                : 'Live session not created yet'}
+                            </p>
                           )}
                         </div>
-                      ) : (
-                        (user && (user.role === 'admin' || String(user._id) === String(course.instructor?._id))) ? (
+                      </div>
+
+                      {/* RIGHT SIDE ACTION BUTTONS */}
+                      {lesson.type === 'live' ? (
+                        lesson.live?.roomName ? (
+                          <div className="flex gap-2">
+                            <button
+                              onClick={async () => {
+                                // ✅ Clicking Join Live counts as completion for students
+                                if (isStudent && !isCompleted) {
+                                  try {
+                                    await handleMarkLessonComplete(lesson._id);
+                                  } catch (e) {
+                                    console.error(
+                                      'Failed to auto-complete live lesson',
+                                      e
+                                    );
+                                  }
+                                }
+                                navigate(
+                                  `/courses/${courseId}/lessons/${lesson._id}/live`
+                                );
+                              }}
+                              className="flex-shrink-0 rounded bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700"
+                            >
+                              Join Live
+                            </button>
+
+                            {isInstructor && lesson.live?.keepalivePid && (
+                              <button
+                                onClick={async () => {
+                                  if (
+                                    !confirm(
+                                      'Stop the keepalive process for this lesson?'
+                                    )
+                                  )
+                                    return;
+                                  try {
+                                    await stopLessonKeepalive(
+                                      courseId,
+                                      lesson._id
+                                    );
+                                    setInfo('Keepalive stopped');
+                                    const updated =
+                                      await fetchCourseById(courseId);
+                                    setCourse(updated.course);
+                                  } catch (err) {
+                                    console.error(err);
+                                    setError(
+                                      err.response?.data?.message ||
+                                        'Failed to stop keepalive'
+                                    );
+                                  }
+                                }}
+                                className="flex-shrink-0 rounded bg-gray-200 px-3 py-1 text-sm font-medium text-gray-700"
+                              >
+                                Stop Keepalive
+                              </button>
+                            )}
+                          </div>
+                        ) : isInstructor ? (
                           <button
                             onClick={() => handleCreateLive(lesson)}
-                            className="rounded bg-red-500 px-3 py-1 text-sm font-medium text-white hover:bg-red-600 flex-shrink-0"
+                            className="flex-shrink-0 rounded bg-red-500 px-3 py-1 text-sm font-medium text-white hover:bg-red-600"
                           >
                             Create & Join
                           </button>
                         ) : (
-                          <button disabled className="rounded bg-gray-200 px-3 py-1 text-sm font-medium text-gray-400 flex-shrink-0">Live</button>
+                          <button
+                            disabled
+                            className="flex-shrink-0 rounded bg-gray-200 px-3 py-1 text-sm font-medium text-gray-400"
+                          >
+                            Live
+                          </button>
                         )
-                      )
-                    ) : (
-                      <button 
-                        onClick={() => setViewingLesson(lesson)}
-                        className="rounded bg-[#FF6A00] px-3 py-1 text-sm font-medium text-white hover:bg-[#e85f00] flex-shrink-0"
-                      >
-                        Start
-                      </button>
-                    )}
+                      ) : (
+                        <div className="flex gap-2">
+                          {/* ✅ Start counts as completion now */}
+                          <button
+                            onClick={async () => {
+                              setViewingLesson(lesson);
+
+                              // ✅ Clicking Start auto-completes for students
+                              if (isStudent && !isCompleted) {
+                                try {
+                                  await handleMarkLessonComplete(lesson._id);
+                                } catch (e) {
+                                  console.error(
+                                    'Failed to auto-complete on start',
+                                    e
+                                  );
+                                }
+                              }
+                            }}
+                            className="flex-shrink-0 rounded bg-[#FF6A00] px-3 py-1 text-sm font-medium text-white hover:bg-[#e85f00]"
+                          >
+                            {isCompleted ? 'Review' : 'Start'}
+                          </button>
+
+                          {/* ❌ Removed "Mark Complete" button as requested */}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>
@@ -563,7 +829,6 @@ const CourseContentPage = () => {
                                     payload.live = newLesson.live;
 
                                   await addCourseLesson(courseId, payload);
-                                  // refresh
                                   const res = await fetchCourseById(courseId);
                                   setCourse(res.course);
                                   setShowAddLesson(false);
@@ -634,7 +899,28 @@ const CourseContentPage = () => {
                           </p>
                         </div>
                       )}
-                      <Button className="w-full bg-[#FF6A00] text-white hover:bg-[#e85f00]">
+
+                      <Button
+                        onClick={async () => {
+                          // ✅ Also count as completion if someone enters from modal
+                          const isStudent = enrollment !== null;
+                          const done = isLessonCompleted(viewingLesson._id);
+                          if (isStudent && !done) {
+                            try {
+                              await handleMarkLessonComplete(viewingLesson._id);
+                            } catch (e) {
+                              console.error(
+                                'Failed to auto-complete live lesson from modal',
+                                e
+                              );
+                            }
+                          }
+                          navigate(
+                            `/courses/${courseId}/lessons/${viewingLesson._id}/live`
+                          );
+                        }}
+                        className="w-full bg-[#FF6A00] text-white hover:bg-[#e85f00]"
+                      >
                         Join Live Session
                       </Button>
                     </div>

@@ -1,13 +1,65 @@
 import { StatusCodes } from 'http-status-codes';
-import { Course, Enrollment, Notification, SkillSwapRequest, User, Wallet, Transaction } from '../models/index.js';
+import {
+  Course,
+  Enrollment,
+  Notification,
+  SkillSwapRequest,
+  User,
+  Wallet,
+  Transaction,
+} from '../models/index.js';
 import { BadRequestError, NotFoundError, UnauthorizedError } from '../errors/index.js';
+
+// ✅ enroll or re-enroll safely + update enrollCount only when needed
+const enrollOrReEnroll = async (userId, courseId) => {
+  const existing = await Enrollment.findOne({ user: userId, course: courseId });
+
+  if (!existing) {
+    await Enrollment.create({
+      user: userId,
+      course: courseId,
+      status: 'enrolled',
+      enrolledAt: new Date(),
+      withdrawnAt: null,
+      paymentMethod: 'SKILL_SWAP',
+      pointsPaid: 0,
+    });
+    await Course.findByIdAndUpdate(courseId, { $inc: { enrollCount: 1 } });
+    return;
+  }
+
+  if (existing.status !== 'enrolled') {
+    existing.status = 'enrolled';
+    existing.enrolledAt = new Date();
+    existing.withdrawnAt = null;
+    existing.paymentMethod = 'SKILL_SWAP';
+    existing.pointsPaid = 0;
+    await existing.save();
+
+    await Course.findByIdAndUpdate(courseId, { $inc: { enrollCount: 1 } });
+  }
+};
+
+// ✅ create notification in a compatible way (data + metadata)
+const createNotification = async ({ user, type, title, message, payload }) => {
+  return Notification.create({
+    user,
+    type,
+    title,
+    message,
+    data: payload || {},
+    metadata: payload || {}, // ✅ for older schema compatibility
+    readAt: null,
+    read: false,
+  });
+};
 
 export const requestSkillSwap = async (req, res) => {
   const fromUserId = req.user.userId;
-  const { toUserId, offeredCourseId, requestedCourseId } = req.body;
+  const { offeredCourseId, requestedCourseId } = req.body;
 
-  if (!toUserId || !offeredCourseId || !requestedCourseId) {
-    throw new BadRequestError('toUserId, offeredCourseId, requestedCourseId required');
+  if (!offeredCourseId || !requestedCourseId) {
+    throw new BadRequestError('offeredCourseId and requestedCourseId required');
   }
 
   // ✅ must have created at least 1 course
@@ -16,22 +68,100 @@ export const requestSkillSwap = async (req, res) => {
     throw new BadRequestError('You must create at least one course before requesting a skill swap');
   }
 
-  // ✅ offered course must belong to requester
+  // ✅ offered course must exist and belong to requester
   const offeredCourse = await Course.findById(offeredCourseId);
   if (!offeredCourse) throw new NotFoundError('Offered course not found');
+
   if (String(offeredCourse.instructor) !== String(fromUserId)) {
     throw new UnauthorizedError('You can only offer your own course');
   }
 
-  // requested course must exist
+  if (!offeredCourse.isPublished) {
+    throw new BadRequestError('Your offered course must be published to request a skill swap');
+  }
+
+  // ✅ requested course must exist, published, and skillSwapEnabled
   const requestedCourse = await Course.findById(requestedCourseId);
   if (!requestedCourse) throw new NotFoundError('Requested course not found');
 
-  // ✅ only ONE pending request per requester
-  const existingPending = await SkillSwapRequest.findOne({ fromUser: fromUserId, status: 'pending' });
-  if (existingPending) throw new BadRequestError('You already have a pending skill swap request');
+  if (!requestedCourse.isPublished) {
+    throw new BadRequestError('Requested course is not published');
+  }
+  if (!requestedCourse.skillSwapEnabled) {
+    throw new BadRequestError('Skill swap is not enabled for this course');
+  }
 
-  const swap = await SkillSwapRequest.create({
+  // ✅ auto-detect course owner (ignore client toUserId)
+  const toUserId = requestedCourse.instructor;
+
+  if (String(toUserId) === String(fromUserId)) {
+    throw new BadRequestError("You can't request a skill swap on your own course");
+  }
+
+  // ✅ IMPORTANT FIX:
+  // only block DUPLICATE pending request for SAME requestedCourse (not global).
+  // If there is already a pending request for this requestedCourse, update it.
+  let swap = await SkillSwapRequest.findOne({
+    fromUser: fromUserId,
+    toUser: toUserId,
+    requestedCourse: requestedCourseId,
+    status: 'pending',
+  });
+
+  // requester info + published courses list for notification UI
+  const fromUser = await User.findById(fromUserId).select('name email');
+  const publishedOfferedCourses = await Course.find({
+    instructor: fromUserId,
+    isPublished: true,
+  }).select('title');
+  const fromUserCoursesPayload = publishedOfferedCourses.map(c => ({
+    id: c._id,
+    title: c.title,
+  }));
+
+  if (swap) {
+    // ✅ update the offered course (so requester can change the offer)
+    swap.offeredCourse = offeredCourseId;
+    await swap.save();
+
+    // ✅ Re-notify (but avoid spamming if an unread notif already exists)
+    const existingNotif = await Notification.findOne({
+      user: toUserId,
+      type: 'skill_swap_request',
+      $or: [
+        { 'data.skillSwapRequestId': String(swap._id) },
+        { 'metadata.skillSwapRequestId': String(swap._id) },
+      ],
+    });
+
+    const isUnread =
+      existingNotif && !(existingNotif.readAt || existingNotif.read === true);
+
+    if (!isUnread) {
+      await createNotification({
+        user: toUserId,
+        type: 'skill_swap_request',
+        title: 'Skill Swap Request (Updated)',
+        message: `${fromUser?.name || 'A user'} updated their skill swap offer: "${offeredCourse.title}".`,
+        payload: {
+          skillSwapRequestId: swap._id,
+          fromUser: fromUserId,
+          offeredCourseId,
+          requestedCourseId,
+          fromUserCourses: fromUserCoursesPayload,
+        },
+      });
+    }
+
+    return res.status(StatusCodes.OK).json({
+      success: true,
+      message: 'You already had a pending request for this course. Offer updated and course creator notified.',
+      swap,
+    });
+  }
+
+  // ✅ create new swap request
+  swap = await SkillSwapRequest.create({
     fromUser: fromUserId,
     toUser: toUserId,
     offeredCourse: offeredCourseId,
@@ -39,30 +169,30 @@ export const requestSkillSwap = async (req, res) => {
     status: 'pending',
   });
 
-  // Include requester info and list of their created courses in the notification
-  const fromUser = await User.findById(fromUserId).select('name email');
-  const createdCourses = await Course.find({ instructor: fromUserId }).select('title');
-  const createdCoursesPayload = createdCourses.map(c => ({ id: c._id, title: c.title }));
-
-  await Notification.create({
+  await createNotification({
     user: toUserId,
     type: 'skill_swap_request',
     title: 'New Skill Swap Request',
-    message: `${fromUser?.name || 'A user'} requested a skill swap offering "${offeredCourse.title}". Select a course to accept or reject.`,
-    data: {
+    message: `${fromUser?.name || 'A user'} requested a skill swap offering "${offeredCourse.title}".`,
+    payload: {
       skillSwapRequestId: swap._id,
       fromUser: fromUserId,
       offeredCourseId,
-      fromUserCourses: createdCoursesPayload,
+      requestedCourseId,
+      fromUserCourses: fromUserCoursesPayload,
     },
   });
 
-  res.status(StatusCodes.CREATED).json({ success: true, message: 'Skill swap request sent', swap });
+  return res.status(StatusCodes.CREATED).json({
+    success: true,
+    message: 'Skill swap request sent',
+    swap,
+  });
 };
 
 export const respondSkillSwap = async (req, res) => {
   const toUserId = req.user.userId;
-  const { action, acceptedOfferedCourseId } = req.body; // "accept" or "reject" + optional chosen offered course id
+  const { action, acceptedOfferedCourseId } = req.body; // accept/reject + optional chosen course id
 
   const swap = await SkillSwapRequest.findById(req.params.id);
   if (!swap) throw new NotFoundError('Skill swap request not found');
@@ -72,136 +202,123 @@ export const respondSkillSwap = async (req, res) => {
   }
 
   if (swap.status !== 'pending') {
-    return res.status(StatusCodes.OK).json({ success: true, message: 'Already handled', swap });
+    return res.status(StatusCodes.OK).json({
+      success: true,
+      message: 'Already handled',
+      swap,
+    });
   }
 
   if (action !== 'accept' && action !== 'reject') {
     throw new BadRequestError('action must be accept or reject');
   }
 
+  // ✅ Reject
   if (action === 'reject') {
     swap.status = 'rejected';
     await swap.save();
 
-    await Notification.create({
+    await createNotification({
       user: swap.fromUser,
       type: 'skill_swap_response',
       title: 'Skill Swap Rejected',
       message: 'Your skill swap request was rejected.',
-      data: { skillSwapRequestId: swap._id, status: 'rejected' },
+      payload: { skillSwapRequestId: swap._id, status: 'rejected' },
     });
 
     return res.status(StatusCodes.OK).json({ success: true, message: 'Rejected', swap });
   }
 
-  // If receiver specified a particular offered course, validate and use it
-  let offeredToEnroll = swap.offeredCourse;
+  // ✅ Accept
+  let offeredCourseIdToUse = swap.offeredCourse;
+
+  // If your UI lets creator choose among requester courses (optional)
   if (acceptedOfferedCourseId) {
     const chosen = await Course.findById(acceptedOfferedCourseId);
     if (!chosen) throw new NotFoundError('Chosen offered course not found');
-    // ensure chosen course belongs to requester
+
     if (String(chosen.instructor) !== String(swap.fromUser)) {
-      throw new UnauthorizedError('Chosen offered course does not belong to the requester');
+      throw new UnauthorizedError('Chosen offered course does not belong to requester');
     }
-    offeredToEnroll = acceptedOfferedCourseId;
-    // update swap record to reflect the chosen offered course
+
+    if (!chosen.isPublished) {
+      throw new BadRequestError('Chosen offered course must be published');
+    }
+
+    offeredCourseIdToUse = acceptedOfferedCourseId;
     swap.offeredCourse = acceptedOfferedCourseId;
   }
 
-  // ✅ accept: enroll receiver into offered course, and requester into requested course
+  const offeredCourse = await Course.findById(offeredCourseIdToUse);
+  if (!offeredCourse) throw new NotFoundError('Offered course not found');
+  if (!offeredCourse.isPublished) throw new BadRequestError('Offered course is not published');
+
+  const requestedCourse = await Course.findById(swap.requestedCourse);
+  if (!requestedCourse) throw new NotFoundError('Requested course not found');
+  if (!requestedCourse.isPublished) throw new BadRequestError('Requested course is not published');
+  if (!requestedCourse.skillSwapEnabled) {
+    throw new BadRequestError('Requested course is no longer eligible for skill swap');
+  }
+
+  // ✅ enroll BOTH
+  await enrollOrReEnroll(swap.toUser, offeredCourseIdToUse);
+  await enrollOrReEnroll(swap.fromUser, swap.requestedCourse);
+
   swap.status = 'accepted';
   await swap.save();
 
-  // enroll "toUser" into offeredToEnroll
-  const e1 = await Enrollment.findOne({ user: swap.toUser, course: offeredToEnroll });
-  if (!e1 || e1.status !== 'enrolled') {
-    await Enrollment.findOneAndUpdate(
-      { user: swap.toUser, course: offeredToEnroll },
-      { status: 'enrolled' },
-      { upsert: true, new: true }
-    );
-    // increment course enrollCount when a new enrolled record is created via swap
-    try {
-      await Course.findByIdAndUpdate(offeredToEnroll, { $inc: { enrollCount: 1 } });
-    } catch (err) {
-      // non-fatal: log and continue
-      console.warn('Failed to increment enrollCount for offeredCourse', err);
-    }
-  }
-
-  // ensure requester enrolled in requestedCourse (often already enrolled, but keep safe)
-  const e2 = await Enrollment.findOne({ user: swap.fromUser, course: swap.requestedCourse });
-  if (!e2 || e2.status !== 'enrolled') {
-    await Enrollment.findOneAndUpdate(
-      { user: swap.fromUser, course: swap.requestedCourse },
-      { status: 'enrolled' },
-      { upsert: true, new: true }
-    );
-    // increment course enrollCount when requester is newly enrolled via swap
-    try {
-      await Course.findByIdAndUpdate(swap.requestedCourse, { $inc: { enrollCount: 1 } });
-    } catch (err) {
-      console.warn('Failed to increment enrollCount for requestedCourse', err);
-    }
-  }
-
-  // Reward points to both users for completing a skill swap
+  // ✅ rewards (won’t break enrollment if fails)
   try {
-    const SWAP_REWARD = 10; // default reward points per user; adjust if needed
+    const SWAP_REWARD = 10;
     const parties = [String(swap.fromUser), String(swap.toUser)];
 
     for (const uid of parties) {
-      // idempotency: ensure we haven't already created a bonus tx for this swap and user
-      const existingBonus = await Transaction.findOne({
-        userId: uid,
-        type: 'BONUS',
-        'metadata.skillSwapRequestId': String(swap._id),
-      });
-      if (existingBonus) continue;
-
-      // create completed bonus transaction
-      await Transaction.createAndComplete({
-        userId: uid,
-        type: 'BONUS',
-        points_amount: SWAP_REWARD,
-        description: `Skill swap reward for swap ${swap._id}`,
-        metadata: { skillSwapRequestId: swap._id },
-        balance_after: null,
-      });
-
-      // credit the wallet
-      try {
-        await Wallet.creditPoints(uid, SWAP_REWARD);
-      } catch (err) {
-        console.warn('Failed to credit wallet for user', uid, err);
+      if (Transaction?.findOne) {
+        const existingBonus = await Transaction.findOne({
+          userId: uid,
+          type: 'BONUS',
+          'metadata.skillSwapRequestId': String(swap._id),
+        });
+        if (existingBonus) continue;
       }
 
-      // update user.pointsBalance for dashboard convenience
-      try {
-        await User.findByIdAndUpdate(uid, { $inc: { pointsBalance: SWAP_REWARD } });
-      } catch (err) {
-        console.warn('Failed to update User.pointsBalance for', uid, err);
+      if (Transaction?.createAndComplete) {
+        await Transaction.createAndComplete({
+          userId: uid,
+          type: 'BONUS',
+          points_amount: SWAP_REWARD,
+          description: `Skill swap reward for swap ${swap._id}`,
+          metadata: { skillSwapRequestId: swap._id },
+          balance_after: null,
+        });
       }
+
+      if (Wallet?.creditPoints) await Wallet.creditPoints(uid, SWAP_REWARD);
+      await User.findByIdAndUpdate(uid, { $inc: { pointsBalance: SWAP_REWARD } });
     }
   } catch (err) {
-    console.warn('Failed to apply swap rewards', err);
+    console.warn('Swap reward failed (ignored):', err);
   }
 
-  await Notification.create({
+  await createNotification({
     user: swap.fromUser,
     type: 'skill_swap_response',
     title: 'Skill Swap Accepted',
-    message: 'Your skill swap request was accepted.',
-    data: { skillSwapRequestId: swap._id, status: 'accepted' },
+    message: 'Your skill swap request was accepted. You are now enrolled in both courses.',
+    payload: { skillSwapRequestId: swap._id, status: 'accepted' },
   });
 
-  await Notification.create({
+  await createNotification({
     user: swap.toUser,
     type: 'skill_swap_response',
-    title: 'Skill Swap Accepted',
-    message: 'You accepted the skill swap request.',
-    data: { skillSwapRequestId: swap._id, status: 'accepted' },
+    title: 'Skill Swap Completed',
+    message: 'You accepted the skill swap request. You are now enrolled in both courses.',
+    payload: { skillSwapRequestId: swap._id, status: 'accepted' },
   });
 
-  res.status(StatusCodes.OK).json({ success: true, message: 'Accepted', swap });
+  return res.status(StatusCodes.OK).json({
+    success: true,
+    message: 'Accepted. Both users enrolled.',
+    swap,
+  });
 };

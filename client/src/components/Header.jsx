@@ -2,15 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from './Button';
 import { useSession } from '../contexts/SessionContext';
+import { SearchBar } from './SearchBar';
 
 const navigationRoutes = [
   { name: 'Courses', path: '/courses' },
   { name: 'My Courses', path: '/my-courses' },
   { name: 'Q&A', path: '/qa' },
   { name: 'Posts', path: '/posts' },
-  { name: 'Marketplace', path: '/marketplace' },
-  { name: 'About', path: '/about' },
-  { name: 'Contact', path: '/contact' },
 ];
 
 export const Header = () => {
@@ -60,6 +58,11 @@ export const Header = () => {
                 {route.name}
               </Link>
             ))}
+          </div>
+
+          {/* Global Search Bar */}
+          <div className="hidden md:mx-8 md:block md:max-w-md md:flex-1">
+            <SearchBar />
           </div>
 
           {/* Desktop User Menu */}
@@ -114,12 +117,29 @@ export const Header = () => {
                         Dashboard
                       </Link>
 
+                      {/* ✅ Notifications */}
+                      <Link
+                        to="/notifications"
+                        className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        onClick={() => setIsUserMenuOpen(false)}
+                      >
+                        Notifications
+                      </Link>
+
                       <Link
                         to="/my-courses"
                         className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                         onClick={() => setIsUserMenuOpen(false)}
                       >
                         My Courses
+                      </Link>
+
+                      <Link
+                        to="/achievements"
+                        className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        onClick={() => setIsUserMenuOpen(false)}
+                      >
+                      Achievements
                       </Link>
 
                       <Link
@@ -137,6 +157,16 @@ export const Header = () => {
                       >
                         Wallet
                       </Link>
+
+                      {user.role === 'admin' && (
+                        <Link
+                          to="/admin/reports"
+                          className="block px-4 py-2 text-sm font-medium text-orange-600 hover:bg-orange-50"
+                          onClick={() => setIsUserMenuOpen(false)}
+                        >
+                          Admin Reports
+                        </Link>
+                      )}
 
                       <button
                         onClick={handleLogout}
@@ -241,6 +271,17 @@ export const Header = () => {
                       </Button>
                     </Link>
 
+                    {/* ✅ Notifications */}
+                    <Link
+                      to="/notifications"
+                      className="block"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <Button variant="outline" className="w-full">
+                        🔔 Notifications
+                      </Button>
+                    </Link>
+
                     <Link
                       to="/my-courses"
                       className="block"
@@ -248,6 +289,16 @@ export const Header = () => {
                     >
                       <Button variant="outline" className="w-full">
                         My Courses
+                      </Button>
+                    </Link>
+
+                    <Link
+                      to="/achievements"
+                      className="block"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <Button variant="outline" className="w-full">
+                        🏆 Achievements
                       </Button>
                     </Link>
 

@@ -113,14 +113,14 @@ export const Footer = () => {
                   Find Services
                 </Link>
               </li>
-              <li>
+              {/* <li>
                 <Link
                   to="/marketplace"
                   className="text-sm transition-colors hover:text-white"
                 >
                   Marketplace
                 </Link>
-              </li>
+              </li> */}
               <li>
                 <Link
                   to="/become-instructor"
@@ -233,6 +233,14 @@ export const Footer = () => {
                   className="text-sm transition-colors hover:text-white"
                 >
                   Sitemap
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/my-reports"
+                  className="text-sm transition-colors hover:text-white"
+                >
+                  My Reports
                 </Link>
               </li>
             </ul>
